@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>创作幕后 · 硅上之脑</title>
+<style>
+  :root { --bg:#070708; --ink:#ece7dd; --ink2:#bdb7ab; --muted:#7f7a70; --line:rgba(236,231,221,.14); --copper:#e38a3d; --copper2:#ffb070; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:"PingFang SC","HarmonyOS Sans SC","Source Han Sans SC","Noto Sans SC","Microsoft YaHei",sans-serif; line-height:1.85; -webkit-font-smoothing:antialiased; }
+  .mono { font-family:"SF Mono","JetBrains Mono",Menlo,Consolas,monospace; letter-spacing:.04em; }
+  .wrap { width:min(980px,90vw); margin:0 auto; padding:90px 0 120px; }
+  a { color:var(--copper2); }
+  .back { font-size:12px; text-decoration:none; border:1px solid var(--line); border-radius:999px; padding:8px 14px; color:var(--ink2); }
+  h1 { font-size:clamp(36px,5vw,64px); font-weight:600; margin:40px 0 10px; letter-spacing:.04em; }
+  h2 { font-size:24px; font-weight:600; margin:70px 0 18px; display:flex; gap:14px; align-items:baseline; }
+  h2 span { font-size:12px; color:var(--copper2); }
+  p { color:var(--ink2); }
+  .todo { color:var(--copper2); background:rgba(227,138,61,.1); border:1px dashed rgba(227,138,61,.5); padding:1px 6px; border-radius:3px; font-size:.92em; }
+  .timeline { border-left:1px solid var(--line); margin:0; padding:0 0 0 26px; list-style:none; }
+  .timeline li { position:relative; margin-bottom:28px; }
+  .timeline li::before { content:""; position:absolute; left:-31px; top:10px; width:9px; height:9px; background:var(--copper); box-shadow:0 0 12px var(--copper); }
+  .timeline b { display:block; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { text-align:left; vertical-align:top; padding:14px 12px; border-bottom:1px solid var(--line); }
+  th { font-weight:500; color:var(--muted); font-size:12px; }
+  td { color:var(--ink2); }
+  .grid { display:grid; grid-template-columns:repeat(2,1fr); gap:1px; background:var(--line); border:1px solid var(--line); }
+  .grid div { background:#0b0b0d; padding:22px; }
+  .grid h3 { margin:0 0 6px; font-size:16px; color:var(--copper2); font-weight:500; }
+  .grid p { margin:0; font-size:14px; }
+  .lead { font-size:18px; max-width:40em; }
+  @media (max-width:700px){ .grid{grid-template-columns:1fr;} table{font-size:13px;} th,td{padding:10px 6px;} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back mono" href="./index.html">← 返回作品</a>
+  <h1>创作幕后</h1>
+  <p class="lead">这一页记录作品从构思到完成的全过程：哪些是团队的原创设计，AI 在哪些环节、以什么方式提供了辅助，以及我们对 AI 产出做了哪些修改。</p>
+  <p class="mono" style="font-size:12px;color:var(--muted)">标有 <span class="todo">待填写</span> 的内容需要团队按真实过程补充，提交前请删掉所有占位符。</p>
+
+  <h2><span class="mono">01</span>核心创意（人主导）</h2>
+  <div class="grid">
+    <div><h3>选题</h3><p>为什么选"AI 芯片"：<span class="todo">待填写：团队讨论过程、放弃了哪些备选题目及原因</span></p></div>
+    <div><h3>叙事结构</h3><p>"从外到内一镜到底"的缩放叙事：基板 → 顶盖 → HBM → 数据流 → 核心 → SM → 张量核心 → 拉回原点。<span class="todo">待填写：分镜草图照片</span></p></div>
+    <div><h3>视觉方向</h3><p>铜色（封装金属与"热"的计算）＋ 紫色（硅片薄膜干涉的光泽）两色体系，深色背景，克制的排版。<span class="todo">待填写：配色与字体推敲过程</span></p></div>
+    <div><h3>互动设计</h3><p>并行计算比赛、显存估算器：把"矩阵乘法为什么要并行""显卡能跑多大模型"变成可以亲手操作的体验。<span class="todo">待填写：原型迭代记录</span></p></div>
+  </div>
+
+  <h2><span class="mono">02</span>创作时间线</h2>
+  <ol class="timeline">
+    <li><b>选题与资料调研</b><span class="todo">待填写：日期、阅读的资料、请教的老师</span></li>
+    <li><b>分镜脚本与视觉风格</b><span class="todo">待填写：日期、分镜草图、风格参考</span></li>
+    <li><b>技术原型</b>：程序化 3D 芯片模型、滚动驱动镜头、辉光后期。<span class="todo">待填写：日期</span></li>
+    <li><b>内容撰写与事实审校</b><span class="todo">待填写：审校老师姓名与修改意见</span></li>
+    <li><b>多设备测试与优化</b><span class="todo">待填写：测试设备清单、发现的问题与解决方式</span></li>
+    <li><b>用户试用与反馈</b><span class="todo">待填写：试用人数、反馈摘录、据此做的修改</span></li>
+  </ol>
+
+  <h2><span class="mono">03</span>AI 使用说明</h2>
+  <table>
+    <thead><tr><th>环节</th><th>AI 工具</th><th>AI 做了什么</th><th>人做了什么 / 改了什么</th></tr></thead>
+    <tbody>
+      <tr><td>网站原型代码</td><td>Claude（Anthropic）</td><td>根据团队确定的选题与形式，生成网站初版代码：程序化 3D 模型、镜头系统、交互组件</td><td><span class="todo">待填写：团队调整了哪些镜头、视觉、交互，修复了哪些问题</span></td></tr>
+      <tr><td>文案初稿</td><td>Claude（Anthropic）</td><td>生成各章节科普文案初稿</td><td><span class="todo">待填写：逐条核对数据来源、改写措辞、审校老师的意见</span></td></tr>
+      <tr><td><span class="todo">待填写</span></td><td><span class="todo">待填写</span></td><td><span class="todo">待填写</span></td><td><span class="todo">待填写</span></td></tr>
+    </tbody>
+  </table>
+  <p style="font-size:14px">原则：AI 负责"加速实现"，选题、叙事结构、视觉方向、交互设计和事实把关由团队完成；所有 AI 产出都经过人工审阅和修改。</p>
+
+  <h2><span class="mono">04</span>技术说明</h2>
+  <table>
+    <tbody>
+      <tr><td>3D 渲染</td><td>Three.js（WebGL），所有模型与贴图均由代码程序化生成，未使用外部模型或图片素材</td></tr>
+      <tr><td>滚动与镜头</td><td>Lenis 平滑滚动；自研关键帧镜头系统，距离按对数插值，实现 16 厘米到亚毫米的连续缩放</td></tr>
+      <tr><td>视觉效果</td><td>基于物理的材质（金属、薄膜干涉）、Unreal Bloom 辉光、着色器粒子（约 2.6 万个数据粒子）</td></tr>
+      <tr><td>兼容与性能</td><td>帧率自适应降级；不支持 WebGL 时自动切换为纯文字模式；支持系统"减少动态效果"设置；纯静态网站，可离线打开</td></tr>
+    </tbody>
+  </table>
+
+  <h2><span class="mono">05</span>事实来源与审校</h2>
+  <p>正文以 NVIDIA H200（SXM）为例，来源：NVIDIA H200 产品资料（2023）、NVIDIA H100 Tensor Core GPU Architecture 白皮书（2022，H200 与 H100 共用 GH100 核心）、JEDEC HBM3 标准（JESD238）及 HBM3E 公开资料、台积电 CoWoS 公开资料。芯片模型是依据公开结构绘制的教学示意模型，不是官方渲染或真实版图；NVIDIA、H200 等名称归其所有者所有。</p>
+  <p>审校：<span class="todo">待填写：指导/审校老师姓名、院系</span></p>
+</div>
+</body>
+</html>
