@@ -4,174 +4,297 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>硅上之脑 · 一颗 AI 芯片的内部</title>
-  <meta name="description" content="一次穿越 AI 芯片的缩放之旅：从封装、高带宽内存到张量核心，看懂你的每一次提问在芯片里经历了什么。" />
+  <meta name="description" content="跟着一次提问穿越 NVIDIA H200：从封装、HBM、SM、warp、张量核心，到内存墙、屋顶线模型与 FlashAttention。" />
   <meta name="theme-color" content="#070708" />
-  <script type="module" crossorigin src="./assets/index-CFPhFiJa.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-BpOjFgpP.css">
+  <script type="module" crossorigin src="./assets/index-BbjZGGjt.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-BirCPa7d.css">
 </head>
 <body>
-  <!-- 加载页 -->
   <div id="loader">
     <div class="loader-inner">
       <div class="loader-mark" aria-hidden="true"><span></span></div>
-      <p class="mono" id="loader-text">正在点亮 800 亿个晶体管</p>
+      <p class="mono" id="loader-text">BOOT · 正在点亮 800 亿个晶体管</p>
       <div class="loader-bar"><i id="loader-bar"></i></div>
     </div>
   </div>
 
   <canvas id="gl" aria-hidden="true"></canvas>
-  <div class="vignette" aria-hidden="true"></div>
+  <div class="shade" aria-hidden="true"></div>
   <div class="grain" aria-hidden="true"></div>
+  <div class="sweep" id="sweep" aria-hidden="true"></div>
 
-  <!-- 固定 HUD -->
+  <div class="progress" aria-hidden="true"><i id="progress"></i></div>
   <header class="hud hud-top">
     <a class="brand" href="#s-hero"><b>硅上之脑</b><span class="mono">SILICON MIND</span></a>
-    <nav class="hud-links mono"><a href="./making-of.html">创作幕后</a></nav>
   </header>
-  <aside class="hud hud-chapter mono" aria-hidden="true">
-    <span id="ch-num">00</span><span class="ch-sep">/</span><span id="ch-total">12</span>
-    <span id="ch-name">开场</span>
-    <div class="ch-track"><i id="ch-fill"></i></div>
-  </aside>
+  <nav class="chap-nav" id="chap-nav" aria-label="章节"></nav>
+  <div class="frame" aria-hidden="true">
+    <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+    <div class="xhair"></div>
+    <div class="coords mono" id="coords"></div>
+  </div>
+  <div class="cursor" aria-hidden="true"><i></i></div>
   <aside class="hud hud-scale mono" aria-hidden="true">
     <div class="scale-bar"><i></i></div>
     <div><span class="muted">视野宽度</span> <b id="scale-val">—</b></div>
   </aside>
 
   <main id="story">
-    <section class="sec sec-hero" id="s-hero" data-key="hero" data-name="开场">
+    <!-- ============ 序章 ============ -->
+    <section class="sec sec-hero" id="s-hero" data-key="hero" data-name="开场" data-side="hero" data-hold="0.6"
+      data-trace='$ ask "注意力机制是什么？"'>
       <div class="hero-copy">
-        <p class="kicker mono">一次穿越 NVIDIA H200 的缩放之旅 · 17 cm → 1 mm</p>
+        <p class="kicker mono">跟着一次提问，穿越 NVIDIA H200 · 17 cm → 1 mm</p>
         <h1 class="hero-title split">硅上之脑</h1>
-        <p class="hero-sub">拆开一颗 AI 芯片，看看你的每一次提问，在里面经历了什么。</p>
+        <p class="hero-sub">你刚刚向 AI 提了一个问题。接下来的几秒里，这个问题会在一颗芯片里经历什么？</p>
       </div>
       <div class="scroll-hint mono"><span>向下滚动</span><i></i></div>
     </section>
 
-    <section class="sec" data-key="intro" data-name="计算风暴" data-side="right">
+    <section class="sec" data-key="intro" data-name="计算风暴" data-side="right" data-word="COMPUTE"
+      data-trace="tokenize → 9 tokens · model 70B · fp8">
       <div class="panel">
         <p class="label mono">01 — 为什么是芯片</p>
         <h2 class="split">每一句回答，<br />都是一场计算风暴</h2>
-        <p>你向 AI 提一个问题，它每写出一个字，背后都是数十亿次乘法和加法。</p>
-        <p>一个 70 亿参数的模型，每生成一个词元（token），大约要做 <b>140 亿次</b>运算，约等于参数量的两倍。</p>
+        <p>你的问题先被切成一个个<b>词元（token）</b>。模型并不是"想好了再说"，而是一个词元一个词元地往外写：每写出一个，都要把自己的全部参数过一遍。</p>
+        <p>一个 700 亿参数的模型，每生成一个词元，大约要做 <b>1400 亿次</b>乘法和加法。一段几百字的回答，累计就是几十万亿次运算。</p>
+        <p>这些运算发生在一颗专门为它设计的芯片上。我们跟着你的问题，钻进其中最具代表性的一颗：<b>NVIDIA H200</b>。</p>
         <div class="stat">
           <span class="stat-num" data-count="800">0</span><span class="stat-unit">亿</span>
-          <span class="stat-cap">个晶体管，挤在 H200 这块巴掌大的芯片里<br />约等于全球人口的 10 倍</span>
+          <span class="stat-cap">个晶体管，挤在这块巴掌大的芯片里<br />约等于全球人口的 10 倍</span>
         </div>
       </div>
     </section>
 
-    <section class="sec" data-key="package" data-name="封装基板" data-side="left">
+    <!-- ============ 第一部分：封装 ============ -->
+    <section class="sec" data-key="package" data-name="封装基板" data-side="left" data-word="SUBSTRATE"
+      data-trace="pcb → bga · signal + power rails">
       <div class="panel">
-        <p class="label mono">02 — 封装基板</p>
+        <p class="label mono">02 — 第一部分 · 封装</p>
         <h2 class="split">先从底部看起</h2>
-        <p>芯片背面密布着几千个焊球，像一片金属森林。它们把芯片焊在电路板上，同时承担两件事：<b>输入电力</b>、<b>交换信号</b>。</p>
-        <p>基板内部有十几层细密的走线，把芯片上极其密集的信号"扇出"到间距更宽的焊球上。满载时，整颗芯片的功耗约 <b>700 瓦</b>，大部分电流都要从这里流进去。</p>
+        <p>把芯片翻过来，背面密布着几千个焊球，像一片金属森林。它们把芯片焊在电路板上，同时承担两件事：<b>输入电力</b>、<b>交换信号</b>。</p>
+        <p>中间那片没有焊球的区域，排满了小小的<b>去耦电容</b>。它们像一个个微型蓄水池，在芯片用电量瞬间暴涨时就近补充电流，防止电压跌落。</p>
+        <p>基板内部有十几层细密的走线，把芯片上极其密集的信号"扇出"到间距宽得多的焊球上，就像把城市里的无数条小巷汇入高速公路。</p>
       </div>
     </section>
 
-    <section class="sec" data-key="lid" data-name="掀开顶盖" data-side="right">
+    <section class="sec" data-key="power" data-name="供电" data-side="right" data-word="POWER"
+      data-trace="VDD_core < 1 V · I_core ≈ 数百 A">
       <div class="panel">
-        <p class="label mono">03 — 2.5D 封装</p>
+        <p class="label mono">03 — 供电</p>
+        <h2 class="split">700 瓦，<br />从脚下涌入</h2>
+        <p>H200 满载时功耗最高约 <b>700 瓦</b>，和一台微波炉差不多。</p>
+        <p>难的不是瓦数，而是电压：芯片核心只需要<b>不到 1 伏</b>的电压。功率等于电压乘以电流，所以流进芯片的电流高达<b>数百安培</b>，是家里一个插座额定电流的几十倍。</p>
+        <p>这么大的电流，必须分散到上千个焊球上并联输送。画面里一圈圈亮起的光，就是电流从四周汇向核心的样子。</p>
+      </div>
+    </section>
+
+    <section class="sec" data-key="lid" data-name="掀开顶盖" data-side="left" data-word="CoWoS"
+      data-trace="device 0: NVIDIA H200 · 132 SMs · 141 GB HBM3e">
+      <div class="panel">
+        <p class="label mono">04 — 2.5D 封装</p>
         <h2 class="split">掀开金属顶盖</h2>
         <p>顶盖下并排躺着两种主角：中间一大块是<b>计算核心</b>，两侧整齐排列的小方块是<b>高带宽内存（HBM）</b>。</p>
-        <p>它们并不直接焊在基板上，而是一起"坐"在一片薄薄的硅<b>中介层</b>上，靠中介层里极其细密的导线相连。这种封装方式叫 2.5D 封装，台积电的方案名为 CoWoS。</p>
-        <p class="note">注：H200 的 SXM 版本核心其实是裸露的，直接贴在散热器上；这里为了展示加上了顶盖，顶盖上的型号字样为示意。</p>
+        <p>它们并不直接焊在基板上，而是一起"坐"在一片薄薄的<b>硅中介层</b>上。中介层里的导线比普通电路板精细得多，让核心和内存挨得足够近、连得足够密。</p>
+        <p>这种封装方式叫 2.5D 封装，台积电的方案名为 <b>CoWoS</b>。它的产能一度成为全球 AI 芯片供应的瓶颈。</p>
       </div>
     </section>
 
-    <section class="sec" data-key="hbm" data-name="高带宽内存" data-side="left">
+    <section class="sec" data-key="hbm" data-name="高带宽内存" data-side="right" data-word="HBM3e"
+      data-trace="hbm3e: 6 stacks × 1024-bit · 141 GB usable">
       <div class="panel">
-        <p class="label mono">04 — HBM 高带宽内存</p>
+        <p class="label mono">05 — HBM 高带宽内存</p>
         <h2 class="split">把内存叠成一栋楼</h2>
-        <p>AI 要处理的数据量极大，光算得快不够，还得"喂"得快。</p>
-        <p>HBM 把 8 到 12 层内存芯片像楼层一样垂直叠起来，再用上千根贯穿硅片的垂直导线，也就是<b>硅通孔（TSV）</b>，把各层连通。</p>
+        <p>模型的 700 亿个参数，就住在这里。AI 要处理的数据量极大，光算得快不够，还得"喂"得快。</p>
+        <p>HBM 把 8 到 12 层内存芯片像楼层一样垂直叠起来，每一层都被磨得比一张纸还薄，再用上千根贯穿硅片的垂直导线，也就是<b>硅通孔（TSV）</b>，把各层连通。</p>
         <p>H200 用的是新一代 <b>HBM3e</b>：两侧共 6 叠，每叠 8 层，合计 141 GB 可用显存。每一叠与核心之间有 <b>1024 位</b>宽的数据通道，而一根普通电脑内存条只有 64 位。</p>
       </div>
     </section>
 
-    <section class="sec" data-key="flow" data-name="数据洪流" data-side="right">
+    <section class="sec" data-key="flow" data-name="数据洪流" data-side="left" data-word="4.8 TB/s"
+      data-trace="load weights · HBM → L2 @ 4.8 TB/s">
       <div class="panel">
-        <p class="label mono">05 — 内存墙</p>
+        <p class="label mono">06 — 数据洪流</p>
         <h2 class="split">每秒 4.8 TB 的数据洪流</h2>
-        <p>数据从两侧的 HBM 涌向中央的核心。H200 的显存带宽约为每秒 4.8 TB，相当于每秒搬运约 <b>960 部</b> 5 GB 的高清电影。</p>
-        <p>有意思的是：大模型逐字生成回答时，瓶颈往往不是"算得不够快"，而是"数据搬得不够快"。这就是所谓的<b>内存墙</b>。</p>
+        <p>数据从两侧的 HBM 涌向中央的核心。H200 的显存带宽约为每秒 <b>4.8 TB</b>，相当于每秒搬运约 960 部 5 GB 的高清电影。</p>
+        <p>和上一代 H100 相比，H200 的计算核心完全相同，只换上了更大、更快的显存：容量从 80 GB 增加到 <b>141 GB</b>，带宽从 3.35 TB/s 提高到 <b>4.8 TB/s</b>。</p>
+        <p>只换内存就值得推出一款新产品，说明对大模型来说，内存常常比算力更关键。先记住这个结论，第三部分我们会算一算为什么。</p>
       </div>
     </section>
 
-    <section class="sec" data-key="die" data-name="计算核心" data-side="left">
+    <!-- ============ 第二部分：核心与编程模型 ============ -->
+    <section class="sec" data-key="die" data-name="计算核心" data-side="right" data-word="GH100"
+      data-trace="cudaLaunchKernel(gemm_fp8, grid=4096, block=256)">
       <div class="panel">
-        <p class="label mono">06 — 计算核心</p>
+        <p class="label mono">07 — 第二部分 · 核心</p>
         <h2 class="split">一座硅上的城市</h2>
-        <p>放大中央的计算核心。H200 的核心代号 <b>GH100</b>（与 H100 相同），由台积电 4N 工艺制造，面积约 <b>814 平方毫米</b>，比一枚一元硬币还大。</p>
-        <p>设计图上有 <b>144 个流式多处理器（SM）</b>，像城市街区一样整齐排开；中间横贯的是二级缓存（L2），像城市的中央仓库。</p>
-        <p>制造中难免有微小瑕疵，所以产品实际启用其中的 132 个，其余作为"备用街区"。</p>
-        <p class="note">本页核心布局为示意图，依据公开架构资料绘制。</p>
+        <p>放大中央的计算核心。它的代号是 <b>GH100</b>（和 H100 相同），由台积电 4N 工艺制造，面积约 <b>814 平方毫米</b>，比一枚一元硬币还大。</p>
+        <p>设计图上有 <b>144 个流式多处理器（SM）</b>，像城市街区一样整齐排开，每 18 个组成一个处理集群（GPC）。中间横贯的是 50 MB 的二级缓存（L2），像城市的中央仓库。</p>
+        <p>芯片越大，制造时碰上微小瑕疵的概率越高。所以产品只启用其中 <b>132 个</b> SM，其余作为"备用街区"，这样带有小瑕疵的芯片也能出厂。</p>
       </div>
     </section>
 
-    <section class="sec" data-key="sm" data-name="流式多处理器" data-side="right">
+    <section class="sec" data-key="cuda" data-dense data-name="编程模型" data-side="left" data-word="CUDA"
+      data-trace="scheduler: dispatch 4096 blocks → 132 SMs">
       <div class="panel">
-        <p class="label mono">07 — 流式多处理器 SM</p>
+        <p class="label mono">08 — 编程模型</p>
+        <h2 class="split">从一行代码，<br />到 132 个 SM</h2>
+        <p>程序员看不到晶体管，看到的是 CUDA 的线程层级：成千上万个<b>线程</b>组成<b>线程块（block）</b>，线程块再组成<b>网格（grid）</b>。</p>
+<pre class="code mono"><span class="k">__global__</span> <span class="k">void</span> <span class="f">axpy</span>(<span class="k">float</span> a, <span class="k">const float</span>* x, <span class="k">float</span>* y, <span class="k">int</span> n) {
+  <span class="k">int</span> i = blockIdx.x * blockDim.x + threadIdx.x;
+  <span class="k">if</span> (i &lt; n) y[i] = a * x[i] + y[i];
+}
+<span class="c">// 每个线程块 256 个线程，块数按数据量算</span>
+<span class="f">axpy</span>&lt;&lt;&lt;(n + <span class="n">255</span>) / <span class="n">256</span>, <span class="n">256</span>&gt;&gt;&gt;(a, x, y, n);</pre>
+        <p>启动核函数（kernel）后，硬件把线程块一个个分发到空闲的 SM 上：画面里一波波亮起的街区就是这个过程，始终暗着的 12 个是被关闭的备用 SM。</p>
+        <p>一个线程块只在一个 SM 上运行，块内线程可以通过<b>共享内存</b>协作；不同线程块互不等待，这正是 GPU 能横向扩展的关键。</p>
+      </div>
+    </section>
+
+    <section class="sec" data-key="sm" data-name="流式多处理器" data-side="right" data-word="SM"
+      data-trace="SM[17] · 4 partitions · warps resident 48 / 64">
+      <div class="panel">
+        <p class="label mono">09 — 流式多处理器 SM</p>
         <h2 class="split">走进一个街区</h2>
-        <p>每个 SM 都是一台完整的小型处理器，分成 4 个分区。每个分区有自己的调度器、寄存器、32 个通用运算单元，以及一个专门的<b>张量核心</b>（画面中发出铜色光的方块）。</p>
-        <p>头顶交错的细线是多层<b>金属互连</b>，像城市上空的高架桥，把各个部件连在一起。</p>
-        <p>整颗芯片加起来，有 <b>528 个</b>张量核心同时在工作。</p>
+        <p>每个 SM 都是一台完整的小型处理器，分成 4 个分区。每个分区有自己的调度器、寄存器、32 个通用运算单元，以及一个专门的<b>张量核心</b>（发出铜色光的方块）。</p>
+        <p>调度器像交通指挥，每个时钟周期都在决定下一批计算交给谁。寄存器紧挨着运算单元，是整颗芯片里离计算最近、也最快的存储。</p>
+        <p>头顶交错的细线是十几层<b>金属互连</b>，像城市上空的立体高架，把各个部件连在一起。整颗芯片加起来，有 <b>528 个</b>张量核心同时在工作。</p>
       </div>
     </section>
 
-    <section class="sec" data-key="tensor" data-name="张量核心" data-side="left">
+    <section class="sec" data-key="warp" data-dense data-name="线程束" data-side="left" data-word="WARP"
+      data-trace="warp 3: if (lane & 1) → divergent · 2 passes">
       <div class="panel">
-        <p class="label mono">08 — 张量核心</p>
+        <p class="label mono">10 — 线程束 warp</p>
+        <h2 class="split">32 个线程，<br />步调一致</h2>
+        <p>SM 并不是一个线程一个线程地执行，而是以 32 个线程为一组，叫一个<b>线程束（warp）</b>。同一个 warp 里的 32 个线程在同一时刻执行同一条指令，只是处理的数据不同，这叫 <b>SIMT</b>（单指令多线程）。</p>
+        <p>如果代码里有 if/else，而同一个 warp 里有的线程走 if、有的走 else，硬件只能把两条分支<b>先后执行</b>，执行一边时另一边的线程只能闲着。画面里铜色和紫色交替亮起，就是这种<b>分支发散</b>，它会让这段代码的速度直接减半。</p>
+        <p>每个 SM 最多可同时驻留 <b>64 个</b> warp。某个 warp 在等内存数据时，调度器会立刻切换到另一个准备好的 warp，用"人多"来掩盖内存延迟，而不是像 CPU 那样靠大缓存和乱序执行。</p>
+        <p class="warp-state mono" id="warp-state"><i></i><span>同步执行 · 32 / 32 条车道活跃</span></p>
+      </div>
+    </section>
+
+    <section class="sec" data-key="memory" data-dense data-name="存储层级" data-side="right" data-word="SRAM"
+      data-trace="cp.async  global → shared · L2 hit">
+      <div class="panel">
+        <p class="label mono">11 — 存储层级</p>
+        <h2 class="split">越近越快，<br />越近越小</h2>
+        <p>数据离运算单元越近，读得越快，但容量越小。画面里的光点，就是数据从 L2 流进 SM 的共享内存、再分发给寄存器和张量核心的路径。</p>
+        <div class="hier">
+          <div class="hrow"><b>寄存器</b><span class="hcap mono">每个 SM 256 KB</span><span class="hbar"><i style="--w:100%"></i></span><span class="hlat">最快</span></div>
+          <div class="hrow"><b>L1 / 共享内存</b><span class="hcap mono">每个 SM 256 KB</span><span class="hbar"><i style="--w:70%"></i></span><span class="hlat">数十个周期</span></div>
+          <div class="hrow"><b>L2 缓存</b><span class="hcap mono">全芯片 50 MB</span><span class="hbar"><i style="--w:34%"></i></span><span class="hlat">数百个周期</span></div>
+          <div class="hrow"><b>HBM3e</b><span class="hcap mono">全芯片 141 GB</span><span class="hbar"><i style="--w:12%"></i></span><span class="hlat">更慢，容量最大</span></div>
+        </div>
+        <p>有意思的是：132 个 SM 的寄存器加起来约 <b>33 MB</b>，和整个 L2 缓存是一个量级。GPU 把大量晶体管花在了"离计算最近"的地方。</p>
+        <p>写高性能 GPU 程序的核心技巧，就是<b>数据复用</b>：一块数据从 HBM 读进共享内存后，尽量让它参与更多次计算，再去读下一块。这叫<b>分块（tiling）</b>，第三部分会反复用到它。</p>
+      </div>
+    </section>
+
+    <section class="sec" data-key="tensor" data-dense data-name="张量核心" data-side="left" data-word="TENSOR"
+      data-trace="wgmma.mma_async.sync.aligned.m64n128k32.f32.e4m3.e4m3">
+      <div class="panel">
+        <p class="label mono">12 — 张量核心</p>
         <h2 class="split">AI 的本质，<br />是做矩阵乘法</h2>
         <p>神经网络里的绝大部分计算，都可以归结为两张数字表格（矩阵）相乘：A 的一行和 B 的一列逐个相乘再相加，得到结果 C 中的一格。</p>
-        <p>张量核心就是专门为这件事打造的电路。它不是一个数一个数地算，而是<b>一个时钟周期就完成一整块小矩阵的乘加</b>。</p>
+        <p>张量核心就是专门为这件事打造的电路。它不是一个数一个数地算，而是<b>一条指令就完成一整块小矩阵的乘加</b>。Hopper 架构还引入了 warpgroup 级的矩阵指令：4 个 warp 共 128 个线程协作，一次算一块更大的矩阵。</p>
         <ul class="legend">
           <li><i class="sw sw-a"></i>铜色：矩阵 A</li>
           <li><i class="sw sw-b"></i>紫色：矩阵 B</li>
           <li><i class="sw sw-c"></i>亮起的方块：一次乘法，向下累加成结果 C</li>
         </ul>
-        <p class="note">示意动画：比例与数据位宽均已简化。</p>
       </div>
     </section>
 
-    <section class="sec sec-sim" data-key="sim" data-name="亲手试一试">
-      <div class="panel panel-wide">
-        <p class="label mono">09 — 互动实验</p>
-        <h2 class="split">为什么 AI 需要"并行"？</h2>
-        <p>算一个矩阵乘法，结果里的每一格都可以独立计算。下面让"少数几个强壮的核心"和"成百上千个简单的核心"同时开工，比一比谁先算完。</p>
-        <div class="sim" id="sim">
-          <div class="sim-controls">
-            <label class="mono">矩阵大小
-              <select id="sim-size">
-                <option value="32">32 × 32</option>
-                <option value="64" selected>64 × 64</option>
-                <option value="96">96 × 96</option>
-              </select>
-            </label>
-            <button id="sim-run" class="btn">开始比赛</button>
-          </div>
-          <div class="sim-lanes">
-            <figure>
-              <canvas id="sim-a" width="384" height="384"></canvas>
-              <figcaption><b>CPU 式</b><span class="muted">16 个强核心 · 每个快 4 倍</span><span class="mono sim-time" id="sim-ta">0 个时间单位</span></figcaption>
-            </figure>
-            <figure>
-              <canvas id="sim-b" width="384" height="384"></canvas>
-              <figcaption><b>GPU 式</b><span class="muted">1024 个简单核心</span><span class="mono sim-time" id="sim-tb">0 个时间单位</span></figcaption>
-            </figure>
-          </div>
-          <p class="sim-result" id="sim-result">点击"开始比赛"。</p>
-          <p class="note">简化模型：每个核心每个时间单位算出一格结果，强核心每单位算 4 格。真实芯片的差距取决于具体型号和任务。</p>
+    <section class="sec" data-key="precision" data-dense data-name="精度" data-side="right" data-word="FP8"
+      data-trace="fp8 e4m3 · per-tensor scale · fp32 accumulate">
+      <div class="panel">
+        <p class="label mono">13 — 精度的取舍</p>
+        <h2 class="split">少几位小数，<br />快一倍</h2>
+        <p>计算机里的数字是一串二进制位。位数越多越精确，但算得更慢，占的内存也更多。</p>
+        <div class="bits">
+          <div class="bitrow" data-s="1" data-e="8" data-m="23"><span class="bn mono">FP32</span><span class="cells"></span><span class="bx mono">32 位</span></div>
+          <div class="bitrow" data-s="1" data-e="5" data-m="10"><span class="bn mono">FP16</span><span class="cells"></span><span class="bx mono">16 位</span></div>
+          <div class="bitrow" data-s="1" data-e="4" data-m="3"><span class="bn mono">FP8</span><span class="cells"></span><span class="bx mono">8 位</span></div>
+          <div class="bitkey mono"><span><i class="k-s"></i>符号</span><span><i class="k-e"></i>指数</span><span><i class="k-m"></i>尾数（精度）</span></div>
+        </div>
+        <p>神经网络并不需要那么精确。H200 的张量核心支持 8 位的 <b>FP8</b>：同样的电路，FP8 的运算速度约是 16 位格式的 <b>2 倍</b>，模型占用的显存也减半。</p>
+        <p>代价是动态范围变小，容易溢出。所以实践中会给每个张量配一个<b>缩放因子</b>，乘加的中间结果则用更高精度累加，芯片里的"Transformer 引擎"会帮忙管理这些缩放。</p>
+      </div>
+    </section>
+
+    <section class="sec" data-key="race" data-name="并行实验" data-side="left" data-word="PARALLEL" data-hold="1.8"
+      data-trace="speedup ×16 · 4096 independent cells">
+      <div class="panel">
+        <p class="label mono">14 — 互动实验</p>
+        <h2 class="split">为什么 AI<br />需要"并行"？</h2>
+        <p>算一个矩阵乘法，结果里的每一格都能独立计算。芯片上方的两块方阵正在比赛，各要算完 4096 格：</p>
+        <div class="race">
+          <div class="race-row"><span class="race-name"><i class="sw sw-b"></i>CPU 式 · 16 个强核心，每个一次算 4 格</span><b class="mono" id="race-a">0</b><span class="race-u">个时间单位</span></div>
+          <div class="race-row"><span class="race-name"><i class="sw sw-a"></i>GPU 式 · 1024 个简单核心，每个一次算 1 格</span><b class="mono" id="race-b">0</b><span class="race-u">个时间单位</span></div>
+          <p class="race-result" id="race-result">镜头停稳后，比赛会自动开始。</p>
+          <button class="btn btn-ghost" id="race-run" type="button">再比一次</button>
         </div>
       </div>
     </section>
 
-    <section class="sec" data-key="scale" data-name="尺度" data-side="center">
+    <!-- ============ 第三部分：性能 ============ -->
+    <section class="sec" data-key="token" data-dense data-name="内存墙" data-side="right" data-word="TOKEN"
+      data-trace="decode step 1 / 512 · read 70 GB · ≈ 15 ms">
+      <div class="panel">
+        <p class="label mono">15 — 第三部分 · 性能</p>
+        <h2 class="split">一个词元的旅程</h2>
+        <p>现在回到你的问题。模型逐字生成回答时，每写一个词元，都要把<b>全部参数</b>从显存读进核心一遍。以 700 亿参数、每个参数 1 字节（FP8）的模型为例：</p>
+        <div class="eq">
+          <div><b data-count="70">0</b><span>GB 参数</span></div><i>÷</i>
+          <div><b data-count="4.8" data-dec="1">0</b><span>TB/s 带宽</span></div><i>≈</i>
+          <div><b data-count="15">0</b><span>毫秒 / 词元</span></div>
+        </div>
+        <p>光是"搬数据"就要约 15 毫秒，所以单个用户每秒最多只能生成约 <b>68 个词元</b>，无论核心算得多快。这就是<b>内存墙</b>。</p>
+        <p>还不止参数。模型要"记住"前文，每个词元都会留下一份 <b>KV 缓存</b>。以 Llama 2 70B 的结构为例，每个词元约占 0.3 MB，一段 4000 词元的对话就要约 1.3 GB，同样每一步都要读一遍。H200 更大的显存，意味着更长的上下文、更多的并发用户。</p>
+      </div>
+    </section>
+
+    <section class="sec" data-key="roofline" data-dense data-name="屋顶线模型" data-side="left" data-word="ROOFLINE" data-hold="1.6"
+      data-trace="batch 1 → AI ≈ 1 FLOP/B · memory-bound">
+      <div class="panel">
+        <p class="label mono">16 — 屋顶线模型</p>
+        <h2 class="split">算得快，<br />还是搬得快？</h2>
+        <p>判断一个程序会被什么拖慢，要看它的<b>算术强度</b>：每从显存读 1 字节，要做多少次运算。</p>
+        <p>把芯片的两个极限画在一起，就是"屋顶线"：强度低时，性能被显存带宽封顶（斜线）；强度高时，被算力封顶（水平线）。H200 的拐点约在 <b>206 FLOP/字节</b>（BF16 算力 989 TFLOPS ÷ 4.8 TB/s）。</p>
+        <p>逐字生成、只服务一个用户时，强度只有约 1，只能发挥峰值算力的 <b>0.5%</b>。把 64 个用户的请求<b>合批（batching）</b>一起算，读一次权重就能做 64 份运算，强度跟着升到约 64，性能也沿着斜线往上爬。这就是推理服务都要合批的原因。</p>
+      </div>
+    </section>
+
+    <section class="sec" data-key="flash" data-dense data-name="FlashAttention" data-side="right" data-word="FLASH"
+      data-trace="flash_attn_fwd · N×N scores never leave the SM">
+      <div class="panel">
+        <p class="label mono">17 — 算子优化</p>
+        <h2 class="split">FlashAttention：<br />把计算留在片上</h2>
+        <p>注意力要算一个 N×N 的分数矩阵，N 是序列长度。上下文长 32K 时，这个矩阵有 <b>10 亿多个</b>元素。最直接的写法要先把整张矩阵写回显存，再读出来做 softmax，大量时间花在了搬运上。</p>
+        <p><b>FlashAttention</b> 换了一种算法：把 Q、K、V 切成小块，每次只把一块读进 SM 的共享内存，在片上算完分数、softmax 和加权求和，用"在线 softmax"一边算一边修正结果。整张 N×N 矩阵<b>从来不写回显存</b>。</p>
+        <p>画面里每一行由一个线程块负责，16 个线程块同时从左往右扫过 K/V 分块。计算量一点没少，速度却明显更快，序列越长优势越大：在 AI 系统里，<b>少搬数据</b>往往比少算几次更重要。</p>
+      </div>
+    </section>
+
+    <section class="sec" data-key="heat" data-name="发热" data-side="left" data-word="THERMAL"
+      data-trace="power ≈ 700 W · hotspot @ core">
+      <div class="panel">
+        <p class="label mono">18 — 发热</p>
+        <h2 class="split">一张邮票大小的<br />"电炉"</h2>
+        <p>所有这些计算消耗的电能，最后几乎全部变成热。满载时约 700 瓦的热量，大部分集中在 GPU 核心这块邮票大小的硅片上。</p>
+        <p>粗略估算，核心每平方厘米要散出 <b>80 多瓦</b>的热，是家用电炉炉盘的十几倍。</p>
+        <p>所以 AI 芯片离不开强力散热：从巨大的铜制散热器，到把冷却液直接送到芯片上的<b>液冷</b>系统。对数据中心来说，散热本身就是一笔巨大的电费。</p>
+      </div>
+    </section>
+
+    <!-- ============ 尾声 ============ -->
+    <section class="sec" data-key="scale" data-name="尺度" data-side="center" data-word="nm"
+      data-trace="zoom out · 1 mm → 17 cm">
       <div class="panel panel-center">
-        <p class="label mono">10 — 退回原点</p>
+        <p class="label mono">19 — 退回原点</p>
         <h2 class="split">比头发丝细一千倍</h2>
-        <p>刚才的旅程，视野从十几厘米缩小到 1 毫米左右，缩小了上百倍。可真正的晶体管比这还要小得多：在一根头发丝的直径里（约 7 万纳米），能并排放下<b>上千个</b>晶体管。</p>
+        <p>刚才的旅程，视野从十几厘米缩小到 1 毫米左右，缩小了上百倍。可真正的晶体管还要小得多：在一根头发丝的直径里（约 7 万纳米），能并排放下<b>上千个</b>晶体管。</p>
         <div class="scale-row">
           <div><b>~70 000 nm</b><span>头发直径</span></div>
           <div><b>~7 000 nm</b><span>红细胞</span></div>
@@ -181,62 +304,60 @@
       </div>
     </section>
 
-    <section class="sec sec-glossary" data-key="glossary" data-name="看懂芯片新闻">
+    <section class="sec sec-glossary" data-key="glossary" data-name="实用指南" data-side="center" data-flow data-hold="0.8">
       <div class="panel panel-wide">
-        <p class="label mono">11 — 实用指南</p>
-        <h2 class="split">看懂芯片新闻的 6 个关键词</h2>
+        <p class="label mono">20 — 实用指南</p>
+        <h2 class="split">看懂芯片参数的 6 个关键词</h2>
         <div class="cards">
-          <article class="card"><h3>制程 · "几纳米"</h3><p>如今的"4 纳米""3 纳米"是工艺代号，<b>并不等于</b>晶体管上某个真实尺寸。代号越新，通常同样面积能放下更多晶体管、也更省电。</p></article>
-          <article class="card"><h3>算力 · TFLOPS</h3><p>每秒万亿次浮点运算。看数字时注意<b>精度</b>（FP32 / FP16 / FP8），同一颗芯片在不同精度下能相差好几倍；宣传中的"稀疏"算力通常是常规值的 2 倍。</p></article>
-          <article class="card"><h3>显存容量</h3><p>决定<b>能装下多大的模型</b>。粗略估算：参数量 × 每个参数的字节数。70 亿参数、FP16（2 字节）≈ 14 GB。</p></article>
-          <article class="card"><h3>显存带宽</h3><p>决定"喂数据"有多快。大模型聊天时，生成速度往往<b>受带宽限制</b>，而不是算力。</p></article>
-          <article class="card"><h3>功耗</h3><p>数据中心 AI 芯片单颗可达数百瓦，成千上万颗一起工作，电费和散热是巨大成本，液冷正在普及。</p></article>
-          <article class="card"><h3>互联</h3><p>训练大模型需要成千上万颗芯片协同，芯片之间<b>传数据的速度</b>和单颗芯片的速度同样关键。</p></article>
-        </div>
-
-        <div class="calc" id="calc">
-          <h3>我的显卡能跑多大的模型？</h3>
-          <div class="calc-row">
-            <label class="mono">显存
-              <input id="calc-vram" type="number" min="1" max="1024" value="8" /> GB
-            </label>
-            <label class="mono">精度
-              <select id="calc-prec">
-                <option value="2">FP16 / BF16（2 字节）</option>
-                <option value="1">INT8 量化（1 字节）</option>
-                <option value="0.5" selected>INT4 量化（0.5 字节）</option>
-              </select>
-            </label>
-          </div>
-          <p class="calc-out">约可运行 <b id="calc-out">—</b> 参数以内的模型</p>
-          <p class="note">粗略估算：预留约 20% 显存给运行开销，未计入长对话所需的缓存，实际以具体软件为准。</p>
+          <article class="card"><span class="mono">01</span><h3>制程 · "几纳米"</h3><p>如今的"4 纳米""3 纳米"是工艺代号，<b>并不等于</b>晶体管上某个真实尺寸。代号越新，通常同样面积能放下更多晶体管、也更省电。</p></article>
+          <article class="card"><span class="mono">02</span><h3>算力 · TFLOPS</h3><p>每秒万亿次浮点运算。看数字时注意<b>精度</b>（FP32 / FP16 / FP8），同一颗芯片在不同精度下能相差好几倍；宣传中的"稀疏"算力通常是稠密值的 2 倍。</p></article>
+          <article class="card"><span class="mono">03</span><h3>显存容量</h3><p>决定<b>能装下多大的模型</b>。粗略估算：参数量 × 每个参数的字节数，再加上 KV 缓存。70 亿参数、FP16（2 字节）≈ 14 GB。</p></article>
+          <article class="card"><span class="mono">04</span><h3>显存带宽</h3><p>决定"喂数据"有多快。大模型逐字生成时，速度往往<b>受带宽限制</b>，而不是算力。</p></article>
+          <article class="card"><span class="mono">05</span><h3>算术强度</h3><p>每读 1 字节做多少次运算。低于芯片的拐点（算力 ÷ 带宽）就是<b>带宽瓶颈</b>，高于就是算力瓶颈。优化程序，先看它在屋顶线的哪一侧。</p></article>
+          <article class="card"><span class="mono">06</span><h3>互联</h3><p>训练大模型需要成千上万颗芯片协同。H200 每颗芯片的 NVLink 带宽约 900 GB/s，芯片之间<b>传数据的速度</b>和单颗芯片的速度同样关键。</p></article>
         </div>
       </div>
     </section>
 
-    <section class="sec sec-end" data-key="end" data-name="尾声" data-side="center">
+    <section class="sec sec-end" data-key="end" data-name="尾声" data-side="center" data-hold="1.3"
+      data-trace='→ 512 tokens · 7.7 s · "注意力机制让模型在处理每个词时……" ✓'>
       <div class="panel panel-center">
-        <p class="label mono">12 — 尾声</p>
-        <h2 class="split">下一次向 AI 提问时</h2>
-        <p>想一想这座硅上之城：几千个焊球输送电力，HBM 高楼里的数据洪流涌向一百多个街区，几百个张量核心在同一瞬间完成成千上万次乘法。</p>
-        <p>然后，它回答了你。</p>
-        <div class="end-links">
-          <a class="btn" href="./making-of.html">查看创作幕后</a>
-          <a class="btn btn-ghost" href="#s-hero">再看一遍</a>
-        </div>
-        <footer class="sources">
-          <p class="mono">资料来源</p>
-          <ul>
-            <li>NVIDIA H200 Tensor Core GPU 产品资料（2023）：显存容量 141 GB HBM3e、带宽 4.8 TB/s、功耗</li>
-            <li>NVIDIA H100 Tensor Core GPU Architecture 白皮书（2022）：GH100 核心的晶体管数、面积、SM 与张量核心数量、L2 缓存（H200 与 H100 使用同一核心）</li>
-            <li>JEDEC HBM3 标准（JESD238）及 HBM3E 公开资料：堆叠层数与 1024 位接口</li>
-            <li>台积电 CoWoS 封装公开资料：2.5D 封装与硅中介层</li>
-          </ul>
-          <p class="note">本页芯片为依据 NVIDIA H200（SXM）公开结构绘制的教学示意模型，并非官方渲染或真实版图。NVIDIA、H200 等名称归其所有者所有，此处仅用于科普说明。</p>
-        </footer>
+        <p class="label mono">21 — 尾声</p>
+        <h2 class="split">然后，它回答了你</h2>
+        <p>几秒钟里，你的问题跟着 4.8 TB/s 的数据洪流涌进 132 个街区，在几百个张量核心里化作数十万亿次乘法，再一个词元一个词元地回到你的屏幕上。</p>
+        <p class="finale">它在等的，往往不是算力，<br />而是数据。</p>
+        <div class="end-links"><a class="btn btn-ghost" href="#s-hero">再走一遍</a></div>
       </div>
     </section>
   </main>
+
+  <footer class="credits">
+    <div class="credits-inner">
+      <div class="credits-brand">
+        <b>硅上之脑</b>
+        <span class="mono">SILICON MIND · 一颗 AI 芯片的内部</span>
+      </div>
+      <div class="credits-cols">
+        <div>
+          <p class="mono credits-h">资料来源</p>
+          <ul>
+            <li>NVIDIA H200 Tensor Core GPU 产品资料（2023）</li>
+            <li>NVIDIA H100 Tensor Core GPU Architecture 白皮书（2022）</li>
+            <li>NVIDIA CUDA C++ Programming Guide</li>
+            <li>Williams 等，Roofline（2009）</li>
+            <li>Dao 等，FlashAttention（2022）</li>
+            <li>Touvron 等，Llama 2（2023）</li>
+            <li>JEDEC HBM3 标准（JESD238）；台积电 CoWoS 公开资料</li>
+          </ul>
+        </div>
+        <div>
+          <p class="mono credits-h">说明</p>
+          <p>芯片为依据 NVIDIA H200（SXM）公开结构绘制的教学示意模型，并非官方渲染或真实版图。NVIDIA、H200 等名称归其所有者所有，此处仅用于科普说明。</p>
+          <p>所有模型与贴图均由代码实时生成。</p>
+        </div>
+      </div>
+    </div>
+  </footer>
 
   <div id="nogl" hidden>你的浏览器暂不支持 WebGL，已切换为纯文字模式。</div>
 </body>
